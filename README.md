@@ -12,17 +12,20 @@ An efficient and modern **Expense Management System** designed with a responsive
 -  Filter expenses by category, date, or amount
 -  RESTful API for integration with other services
 -  Secure backend with FastAPI
-
+  
+## Analytics Modules
+- analytics_by_categories.py: Bar chart of expenses by category
+- analytics_by_month.py: Line chart of monthly trends
 ---
 
 ##  Tech Stack 
 
-| Component | Technology      |
-|----------:|-----------------|
-| Frontend  | Streamlit       |
-| Backend   | FastAPI         |
-| Database  | MYSQL           |
-| Language  | Python          |
+| Component | Technology        |
+|----------:|-----------------  |
+| Frontend  | Streamlit         |
+| Backend   | FastAPI & logging |
+| Database  | MYSQL             |
+| Language  | Python            |
 
 ---
   Project Structure
@@ -40,22 +43,28 @@ Expense_Management/main/
 ├── tests/
 │   ├── backend/
 │   │   └── conftest.py        
-├── requirements.txt           
+├── Requirements.txt           
 └── README.md                  
 ---
-##  Getting Started
 
-### Prerequisites
+
+## 🧑‍💻 Getting Started
+
+### ✅ Prerequisites
 
 - Python 3.9+
+- MySQL Server or MySQL Workbench
 - `pip` (Python package installer)
+
 ---
 
-##  Installation
+## ⚙️ Installation
 
 ### 1. Clone the Repository
+
 ```bash
 git clone https://github.com/KaleSujit9011/Expense_Management.git
+
 ```
 ### 2. Virtual Environment Setup
 ```bash
@@ -68,14 +77,23 @@ venv\Scripts\activate      # Windows
 cd Expense_Management/main
 ```
 ### 3. Install Dependencies
+-  Start Backend (FastAPI)
 ```bash
-pip install -r requirements.txt
+pip install -r Requirements.txt
 ```
-### 2.   Usage Section Backend
+###   Usage Section Backend
 ```bash
 uvicorn backend.server:app --reload
 ```
-### 2.   Usage Section Frontend
+###  Usage Section Frontend
+-  Start Frontend (Streamlit)
 ```bash
 streamlit frontend.run .\app.py 
+```
+### Database setup
+- Ensure MySQL is running
+- Create a database named expenses_db
+- Update credentials in db_helper.py 
+```mysql
+CREATE DATABASE expenses_db;
 ```
