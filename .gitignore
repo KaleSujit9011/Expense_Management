@@ -1,0 +1,57 @@
+# -------------------------
+# Python
+# -------------------------
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+*.egg-info/
+*.egg
+*.log
+
+# Virtual Environment
+venv/
+env/
+.venv/
+ENV/
+
+# -------------------------
+# Streamlit
+# -------------------------
+.streamlit/
+.streamlit/config.toml
+
+# -------------------------
+# FastAPI / Uvicorn
+# -------------------------
+*.db
+*.sqlite3
+
+# -------------------------
+# MySQL / Database
+*.sql~
+*.sql-journal
+*.db-journal
+
+# -------------------------
+# Testing / Coverage
+.coverage
+htmlcov/
+.cache/
+pytest_cache/
+.tox/
+nosetests.xml
+coverage.xml
+
+# -------------------------
+# IDE / Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# -------------------------
+# OS / Misc
+.DS_Store
+Thumbs.db

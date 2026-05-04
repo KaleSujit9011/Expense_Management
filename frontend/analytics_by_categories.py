@@ -11,9 +11,9 @@ def analytics_by_category_tab():
     with st.container():
         col1, col2 = st.columns(2)
         with col1:
-            start_date = st.date_input("->Start Date", datetime.date(2024, 8, 1), key="start_date_analytics_tab")
+            start_date = st.date_input("📅 Start Date", datetime.date(2024, 8, 1), key="start_date_analytics_tab")
         with col2:
-            end_date = st.date_input("<-End Date", datetime.date(2025, 8, 1), key="end_date_analytics_tab")
+            end_date = st.date_input("📅 End Date", datetime.date(2025, 8, 1), key="end_date_analytics_tab")
 
     if st.button("Get Analytics"):
         payload = {
@@ -22,17 +22,17 @@ def analytics_by_category_tab():
         }
 
         with st.spinner("Fetching analytics..."):
-            response = requests.post(f"{API_URL}/analytic/category/", json=payload)
+            response = requests.post(f"{API_URL}/analytic/category/", json=payload)  # Matches updated server.py endpoint
 
         if response.status_code == 200:
             data = response.json()
 
             if not data:
-                st.warning("⚠No expense data found for the selected date range.")
+                st.warning("⚠️ No expense data found for the selected date range.")
                 return
 
             df = pd.DataFrame({
-                "Category": list(data.keys()),
+                "Category": list(data.keys()),  # Category names from JOIN in db_helper
                 "Total (₹)": [data[cat]["total"] for cat in data],
                 "Percentage (%)": [data[cat]["percentage"] for cat in data]
             })
@@ -42,10 +42,10 @@ def analytics_by_category_tab():
             st.subheader("Category-wise Expense Distribution")
             st.bar_chart(data=df_sorted.set_index("Category")["Percentage (%)"])
 
-            with st.expander("Detailed Table", expanded=True):
+            with st.expander("📋 Detailed Table", expanded=True):
                 st.dataframe(df_sorted.style.format({
                     "Total (₹)": "₹{:.2f}",
                     "Percentage (%)": "{:.2f}%"
                 }))
         else:
-            st.error(f"---Error: {response.status_code} - {response.text}")
+            st.error(f"❌ Error: {response.status_code} - {response.text}")

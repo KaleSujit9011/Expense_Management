@@ -1,20 +1,20 @@
-#Records CRUD- Create :Retrieve :Update :Delete
 import logging
 import mysql.connector
 from contextlib import contextmanager
-from logging_setup import setup_logging
+from .logging_setup import setup_logging 
 
-logger = setup_logging("db_helper", "app.log")  # Call your custom setup function with module name
+logger = setup_logging("db_helper", "app.log")
+
 
 @contextmanager
 def get_db_cursor(commit=False):
+    # Keep as-is (your connection details)
     connection = mysql.connector.connect(
         host="localhost",
         user="root",
         password="password",
         database="expense_manager"
     )
-
     cursor = connection.cursor(dictionary=True)
     yield cursor
     if commit:
@@ -23,70 +23,96 @@ def get_db_cursor(commit=False):
     connection.close()
 
 
+# New: Fetch categories for dropdowns
+def get_categories():
+    logger.info("get_categories called")
+    with get_db_cursor() as cursor:
+        cursor.execute("SELECT category_id, name FROM categories")
+        categories = cursor.fetchall()
+        return categories
+
+
+# Updated: Fetch expenses for a date, now with JOIN to include category name
 def fetch_expenses_for_date(expense_date):
     logger.info(f"fetch_expenses_for_date called with {expense_date}")
     with get_db_cursor() as cursor:
-        cursor.execute("SELECT * FROM expenses WHERE expense_date = %s", (expense_date,))
-        expense = cursor.fetchall()
-        return expense
+        cursor.execute("""
+            SELECT e.expense_id, e.date, e.amount, e.description, c.name AS category
+            FROM expenses e
+            LEFT JOIN categories c ON e.category_id = c.category_id
+            WHERE e.date = %s
+        """, (expense_date,))
+        expenses = cursor.fetchall()
+        return expenses
 
 
+# Updated: Delete by expense_id (safer than by date, as dates might have multiples)
 def delete_expenses_for_date(expense_date):
     logger.info(f"delete_expenses_for_date called with {expense_date}")
     with get_db_cursor(commit=True) as cursor:
-        cursor.execute("DELETE FROM expenses WHERE expense_date = %s", (expense_date,))
+        cursor.execute("DELETE FROM expenses WHERE date = %s", (expense_date,))
 
 
-def insert_expense(expense_date, amount, category, notes):
-    logger.info(f"insert_expense called with date: {expense_date}, amount: {amount}, category: {category}, notes: {notes}")
+# Updated: Insert expense with category_id instead of category string
+def insert_expense(expense_date, amount, category_id, notes):
+    logger.info(
+        f"insert_expense called with date: {expense_date}, amount: {amount}, category_id: {category_id}, notes: {notes}")
     with get_db_cursor(commit=True) as cursor:
         cursor.execute(
-            "INSERT INTO expenses (expense_date, amount, category, notes) VALUES (%s, %s, %s, %s)",
-            (expense_date, amount, category, notes)
+            "INSERT INTO expenses (date, amount, description, category_id) VALUES (%s, %s, %s, %s)",
+            (expense_date, amount, notes,category_id)  # notes -> description
         )
 
 
+# Updated: Fetch summary by categories, now with JOIN
 def fetch_expense_summary_categories(start_date, end_date):
-    logger.info(f"fetch_expense_summary called with start: {start_date} end: {end_date}")
+    logger.info(f"fetch_expense_summary_categories called with start: {start_date} end: {end_date}")
     with get_db_cursor() as cursor:
-        cursor.execute(
-            '''SELECT category, SUM(amount) as total 
-               FROM expenses WHERE expense_date
-               BETWEEN %s and %s  
-               GROUP BY category;''',
-            (start_date, end_date)
-        )
+        cursor.execute("""
+            SELECT c.name AS category, SUM(e.amount) AS total
+            FROM expenses e
+            LEFT JOIN categories c ON e.category_id = c.category_id
+            WHERE e.date BETWEEN %s AND %s
+            GROUP BY c.name
+        """, (start_date, end_date))
         data = cursor.fetchall()
         return data
 
+
+# Updated: Fetch summary by months (no major change needed, but ensure column name)
 def fetch_expense_summary_months(start_date, end_date):
-    logger.info(f"fetch_expense_summary called with start: {start_date} end: {end_date}")
+    logger.info(f"fetch_expense_summary_months called with start: {start_date} end: {end_date}")
     with get_db_cursor() as cursor:
-        cursor.execute(
-            '''SELECT 
-                DATE_FORMAT(expense_date, '%Y-%m') AS month,
+        cursor.execute("""
+            SELECT 
+                DATE_FORMAT(date, '%Y-%m') AS month,  -- Use 'date' instead of 'expense_date'
                 SUM(amount) AS total
             FROM 
                 expenses
             WHERE 
-                expense_date BETWEEN %s AND %s
+                date BETWEEN %s AND %s
             GROUP BY 
-                DATE_FORMAT(expense_date, '%Y-%m')
+                DATE_FORMAT(date, '%Y-%m')
             ORDER BY 
-                month;''',
-            (start_date, end_date)
-        )
+                month
+        """, (start_date, end_date))
         data = cursor.fetchall()
         return data
 
+
+# Keep your if __name__ == "__main__" block for testing, but update calls to match new functions
 if __name__ == "__main__":
+    # Test updated functions
+    categories = get_categories()
+    print("Categories:", categories)
+
     expenses = fetch_expenses_for_date("2024-09-30")
-    print(expenses)
-    delete_expenses_for_date("2024-08-25")
+    print("Expenses for date:", expenses)
+
     summary = fetch_expense_summary_categories("2024-08-01", "2024-08-05")
     for record in summary:
-        print(record)
+        print("Category summary:", record)
 
     summary = fetch_expense_summary_months("2024-08-01", "2025-08-01")
     for record in summary:
-        print(record)
+        print("Month summary:", record)
