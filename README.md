@@ -2,7 +2,7 @@
 
 ![Project Banner](images/banner.png)
 
-An efficient and modern **Expense Management System** designed with a responsive **Streamlit** frontend and a robust **FastAPI** backend. This project helps users track and analyze expenses seamlessly through a clean web interface backed by fast, scalable APIs.
+An efficient and modern **Expense Management System** with a lightweight **HTML/CSS/JS** frontend and a robust **FastAPI** backend. This project helps users track and analyze expenses through a clean, responsive web interface backed by fast, scalable APIs.
 
 ---
 
@@ -33,7 +33,7 @@ An efficient and modern **Expense Management System** designed with a responsive
 
 | Component | Technology | Description |
 | :--- | :--- | :--- |
-| **Frontend** | Streamlit | Interactive web dashboard for visualization |
+| **Frontend** | HTML/CSS/JS + Chart.js | Modern vanilla JavaScript web interface |
 | **Backend** | FastAPI | High-performance Python web framework |
 | **Database** | MySQL | Relational database for persistent storage |
 | **Analysis** | Pandas | Data manipulation and analysis |
@@ -49,11 +49,10 @@ Expense_Management/
 │   ├── db_helper.py           # Database operations
 │   ├── logging_setup.py       # Logger configuration
 │   └── server.py              # API Endpoints
-├── frontend/                  # Streamlit Frontend
-│   ├── app.py                 # Main entry point
-│   ├── add_update.py          # Form for managing expenses
-│   ├── analytics_by_categories.py  # Category-wise analysis
-│   └── analytics_by_month.py       # Monthly trend analysis
+├── frontend_html/             # HTML/CSS/JS Frontend
+│   ├── index.html             # Main HTML file
+│   ├── style.css              # Stylesheet
+│   └── main.js                # JavaScript logic
 ├── database/                  # SQL scripts
 │   └── expense_db_creation.sql # Database schema
 ├── tests/                     # Unit and Integration tests
@@ -108,11 +107,31 @@ pip install -r Requirements.txt
 uvicorn backend.server:app --reload
 ```
 
-### Start the Frontend Dashboard
+The backend will run on `http://localhost:8000`.
+
+### Start Frontend (HTML/CSS/JS)
+
+Recommended: use the provided local server so fetch() calls work correctly.
+
+1. Start the frontend server (serves `frontend_html/` at port 8080):
 
 ```bash
-streamlit run frontend/app.py
+python serve_frontend.py
 ```
+
+2. Open the app in your browser:
+
+```
+http://localhost:8080/index.html
+```
+
+Alternative (quick): serve the folder with Python's simple HTTP server:
+
+```bash
+python -m http.server 8080 --directory frontend_html
+```
+
+Then navigate to `http://localhost:8080/index.html`.
 
 ---
 

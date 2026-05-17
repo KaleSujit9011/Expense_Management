@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Connection Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        .test-item {
+            margin: 20px 0;
+            padding: 15px;
+            border-left: 4px solid #ccc;
+            background: #fafafa;
+        }
+        .test-item.success {
+            border-left-color: #10b981;
+            background: #f0fdf4;
+        }
+        .test-item.error {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+        .test-item.warning {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+        .test-item h3 {
+            margin-top: 0;
+        }
+        .status {
+            font-weight: bold;
+        }
+        .success .status { color: #10b981; }
+        .error .status { color: #ef4444; }
+        .warning .status { color: #f59e0b; }
+        .info .status { color: #3b82f6; }
+        button {
+            padding: 10px 20px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 6px;
+            background: #3b82f6;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        button:hover {
+            background: #1e40af;
+        }
+        pre {
+            background: #f3f4f6;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Backend Connection Test</h1>
+        
+        <div class="test-item" id="serverStatus">
+            <h3>Backend Server Status</h3>
+            <p>Testing connection to <code>http://localhost:8000</code>...</p>
+            <p><span class="status"> Testing...</span></p>
+        </div>
+
+        <div class="test-item" id="categoriesTest">
+            <h3>Categories Endpoint</h3>
+            <p>Testing <code>GET /categories</code>...</p>
+            <p><span class="status"> Waiting...</span></p>
+        </div>
+
+        <div class="test-item" id="expensesTest">
+            <h3>Expenses Endpoint</h3>
+            <p>Testing <code>GET /expenses/2024-08-01</code>...</p>
+            <p><span class="status"> Waiting...</span></p>
+        </div>
+
+        <hr>
+
+        <button onclick="runTests()">Run All Tests</button>
+        <button onclick="openMainApp()">Go to Main App</button>
+        
+        <div style="margin-top: 30px; padding: 15px; background: #f0f9ff; border-left: 4px solid #3b82f6; border-radius: 4px;">
+            <h3> Instructions</h3>
+            <p><strong>Make sure the backend is running:</strong></p>
+            <pre>uvicorn backend.server:app --reload</pre>
+            
+            <p><strong>Important: Open this page via HTTP server, not file://</strong></p>
+            <p>Use the provided <code>serve_frontend.py</code>:</p>
+            <pre>python serve_frontend.py</pre>
+            <p>Then open: <code>http://localhost:8080/test.html</code></p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8000";
+
+        async function runTests() {
+            await testServerStatus();
+            await testCategories();
+            await testExpenses();
+        }
+
+        async function testServerStatus() {
+            const element = document.getElementById('serverStatus');
+            try {
+                const response = await fetch(`${API_URL}/categories`, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (response.ok) {
+                    element.classList.add('success');
+                    element.querySelector('.status').innerHTML = ' Backend is running and accessible!';
+                } else {
+                    element.classList.add('error');
+                    element.querySelector('.status').innerHTML = ` Backend returned ${response.status}`;
+                }
+            } catch (error) {
+                element.classList.add('error');
+                element.querySelector('.status').innerHTML = ` Cannot connect: ${error.message}`;
+            }
+        }
+
+        async function testCategories() {
+            const element = document.getElementById('categoriesTest');
+            try {
+                const response = await fetch(`${API_URL}/categories`);
+                const data = await response.json();
+                
+                if (Array.isArray(data) && data.length > 0) {
+                    element.classList.add('success');
+                    element.querySelector('.status').innerHTML = ` Success! Found ${data.length} categories`;
+                    element.innerHTML += `<pre>${JSON.stringify(data.slice(0, 2), null, 2)}...</pre>`;
+                } else {
+                    element.classList.add('warning');
+                    element.querySelector('.status').innerHTML = ' No categories found';
+                }
+            } catch (error) {
+                element.classList.add('error');
+                element.querySelector('.status').innerHTML = ` Error: ${error.message}`;
+            }
+        }
+
+        async function testExpenses() {
+            const element = document.getElementById('expensesTest');
+            try {
+                const response = await fetch(`${API_URL}/expenses/2024-08-01`);
+                const data = await response.json();
+                
+                if (Array.isArray(data)) {
+                    if (data.length > 0) {
+                        element.classList.add('success');
+                        element.querySelector('.status').innerHTML = ` Success! Found ${data.length} expenses`;
+                        element.innerHTML += `<pre>${JSON.stringify(data.slice(0, 1), null, 2)}</pre>`;
+                    } else {
+                        element.classList.add('warning');
+                        element.querySelector('.status').innerHTML = ' No expenses for this date';
+                    }
+                } else {
+                    element.classList.add('error');
+                    element.querySelector('.status').innerHTML = ' Unexpected response format';
+                }
+            } catch (error) {
+                element.classList.add('error');
+                element.querySelector('.status').innerHTML = ` Error: ${error.message}`;
+            }
+        }
+
+        function openMainApp() {
+            window.location.href = 'index.html';
+        }
+
+        // Auto-run tests on page load
+        window.addEventListener('load', runTests);
+    </script>
+</body>
+</html>

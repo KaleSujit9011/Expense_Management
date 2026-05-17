@@ -1,10 +1,20 @@
 from fastapi import FastAPI, HTTPException  # Fixed import
+from fastapi.middleware.cors import CORSMiddleware
 from datetime import date
 from typing import List
 from pydantic import BaseModel
 from . import db_helper
 
 app = FastAPI()
+
+# Enable CORS for frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allow all origins (for development)
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # Updated: Expense model now uses category_id (int) instead of category (str)
