@@ -1,10 +1,14 @@
 // Configuration
-const API_URL = "http://localhost:8000";
+const API_URL = "http://127.0.0.1:8001";
 
 // State
 let categories = [];
 let categoryChart = null;
 let monthChart = null;
+let authToken = localStorage.getItem('expense_auth_token');
+let currentUser = JSON.parse(localStorage.getItem('expense_auth_user') || 'null');
+let currentAuthMode = 'login';
+let appInitialized = false;
 
 // Debug log function
 function debugLog(message, data = null) {
@@ -47,17 +51,132 @@ function switchTab(tabName) {
 // ============================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // Load categories for the expense form
     debugLog('Page loaded, initializing app...');
-    await loadCategories();
+    setupAuth();
+    setupThemeToggle();
+    setupDebugControls();
 
-    // Setup Add/Update tab
-    setupAddUpdateTab();
+    if (authToken) {
+        try {
+            currentUser = await fetchFromAPI('/auth/me');
+            saveAuth(authToken, currentUser);
+            await startAuthenticatedApp();
+        } catch (error) {
+            debugLog('Stored session is not valid:', error.message);
+            clearAuth();
+            showAuthView();
+        }
+    } else {
+        showAuthView();
+    }
+});
 
-    // Setup Analytics tabs
-    setupAnalyticsTabs();
+// ============================================================================
+// Authentication
+// ============================================================================
 
-    // Set default dates (today and today-30 days)
+function setupAuth() {
+    document.getElementById('loginModeBtn').addEventListener('click', () => setAuthMode('login'));
+    document.getElementById('signupModeBtn').addEventListener('click', () => setAuthMode('signup'));
+    document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+    document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+}
+
+function setAuthMode(mode) {
+    currentAuthMode = mode;
+    const isSignup = mode === 'signup';
+
+    document.getElementById('loginModeBtn').classList.toggle('active', !isSignup);
+    document.getElementById('signupModeBtn').classList.toggle('active', isSignup);
+    document.getElementById('loginModeBtn').setAttribute('aria-selected', String(!isSignup));
+    document.getElementById('signupModeBtn').setAttribute('aria-selected', String(isSignup));
+    document.getElementById('nameField').classList.toggle('hidden', !isSignup);
+    document.getElementById('authName').required = isSignup;
+    document.getElementById('authPassword').autocomplete = isSignup ? 'new-password' : 'current-password';
+    document.getElementById('authSubmitBtn').textContent = isSignup ? 'Create account' : 'Login';
+    hideMessage('authMessage');
+}
+
+async function handleAuthSubmit(event) {
+    event.preventDefault();
+
+    const submitBtn = document.getElementById('authSubmitBtn');
+    const name = document.getElementById('authName').value.trim();
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const endpoint = currentAuthMode === 'signup' ? '/auth/signup' : '/auth/login';
+    const payload = currentAuthMode === 'signup' ? { name, email, password } : { email, password };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = currentAuthMode === 'signup' ? 'Creating...' : 'Signing in...';
+    hideMessage('authMessage');
+
+    try {
+        const result = await fetchFromAPI(endpoint, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        });
+
+        saveAuth(result.token, result.user);
+        document.getElementById('authForm').reset();
+        await startAuthenticatedApp();
+    } catch (error) {
+        showMessage('authMessage', error.message, 'error');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = currentAuthMode === 'signup' ? 'Create account' : 'Login';
+    }
+}
+
+async function startAuthenticatedApp() {
+    document.getElementById('authView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('userGreeting').textContent = currentUser ? `Signed in as ${currentUser.name}` : '';
+
+    if (!appInitialized) {
+        await loadCategories();
+        setupAddUpdateTab();
+        setupAnalyticsTabs();
+        setDefaultDates();
+        appInitialized = true;
+    } else {
+        await loadCategories();
+        await loadExistingExpenses();
+    }
+}
+
+function showAuthView() {
+    document.getElementById('authView').classList.remove('hidden');
+    document.getElementById('appView').classList.add('hidden');
+    setAuthMode('login');
+}
+
+function saveAuth(token, user) {
+    authToken = token;
+    currentUser = user;
+    localStorage.setItem('expense_auth_token', token);
+    localStorage.setItem('expense_auth_user', JSON.stringify(user));
+}
+
+function clearAuth() {
+    authToken = null;
+    currentUser = null;
+    localStorage.removeItem('expense_auth_token');
+    localStorage.removeItem('expense_auth_user');
+}
+
+async function handleLogout() {
+    try {
+        await fetchFromAPI('/auth/logout', { method: 'POST' });
+    } catch (error) {
+        debugLog('Logout request failed:', error.message);
+    }
+
+    clearAuth();
+    showAuthView();
+}
+
+function setDefaultDates() {
     const today = new Date().toISOString().split('T')[0];
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
     
@@ -65,7 +184,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('categoryEndDate').value = today;
     document.getElementById('monthStartDate').value = thirtyDaysAgo;
     document.getElementById('monthEndDate').value = today;
-});
+}
+
+// ============================================================================
+// Header Controls
+// ============================================================================
+
+function setupThemeToggle() {
+    const savedTheme = localStorage.getItem('expense_theme') || 'light';
+    applyTheme(savedTheme);
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+        const nextTheme = document.body.classList.contains('dark') ? 'light' : 'dark';
+        applyTheme(nextTheme);
+    });
+}
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.body.classList.toggle('dark', isDark);
+    document.getElementById('themeToggle').setAttribute('aria-pressed', String(isDark));
+    document.getElementById('themeToggleLabel').textContent = isDark ? 'Dark' : 'Light';
+    localStorage.setItem('expense_theme', theme);
+}
+
+function setupDebugControls() {
+    document.getElementById('debugToggle').addEventListener('click', () => {
+        const panel = document.getElementById('debugPanel');
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    });
+
+    document.getElementById('clearDebugBtn').addEventListener('click', () => {
+        document.querySelectorAll('#debugPanel > div:not(:first-child)').forEach(entry => entry.remove());
+    });
+}
 
 // ============================================================================
 // Utility Functions
@@ -90,11 +242,15 @@ function hideMessage(elementId) {
 async function fetchFromAPI(endpoint, options = {}) {
     try {
         debugLog(`Fetching: ${endpoint}`);
+        const headers = {
+            'Content-Type': 'application/json',
+            ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {}),
+            ...(options.headers || {})
+        };
+
         const response = await fetch(`${API_URL}${endpoint}`, {
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            ...options
+            ...options,
+            headers
         });
 
         debugLog(`Response status: ${response.status} for ${endpoint}`);
@@ -107,6 +263,10 @@ async function fetchFromAPI(endpoint, options = {}) {
             } catch (e) {
                 // Response wasn't JSON
                 errorMessage = `${response.status} ${response.statusText}`;
+            }
+            if (response.status === 401 && !endpoint.startsWith('/auth/login')) {
+                clearAuth();
+                showAuthView();
             }
             throw new Error(errorMessage);
         }
@@ -129,7 +289,7 @@ async function fetchFromAPI(endpoint, options = {}) {
         debugLog('API ERROR:', error.message);
         // Check if backend is unreachable
         if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
-            throw new Error('Cannot connect to backend. Is it running on http://localhost:8000?');
+            throw new Error('Cannot connect to backend. Is it running on http://127.0.0.1:8000?');
         }
         throw error;
     }
@@ -148,7 +308,7 @@ async function loadCategories() {
     } catch (error) {
         console.error('Failed to load categories:', error);
         debugLog('ERROR loading categories:', error.message);
-        showMessage('message', `❌ Failed to load categories: ${error.message}`, 'error');
+        showMessage('message', `Failed to load categories: ${error.message}`, 'error');
     }
 }
 
@@ -218,7 +378,7 @@ async function loadExistingExpenses() {
             expenses.forEach(exp => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td>₹ ${parseFloat(exp.amount).toFixed(2)}</td>
+                    <td>Rs. ${parseFloat(exp.amount).toFixed(2)}</td>
                     <td>${exp.category || 'Unknown'}</td>
                     <td>${exp.description || exp.notes || ''}</td>
                 `;
@@ -409,7 +569,7 @@ function updateCategoryTable(categories, totals, percentages) {
         const row = document.createElement('tr');
         row.innerHTML = `
             <td>${cat}</td>
-            <td>₹${totals[index].toFixed(2)}</td>
+            <td>Rs. ${totals[index].toFixed(2)}</td>
             <td>${percentages[index].toFixed(2)}%</td>
         `;
         tbody.appendChild(row);
@@ -532,7 +692,7 @@ function updateMonthTable(months, totals) {
         const row = document.createElement('tr');
         row.innerHTML = `
             <td>${month}</td>
-            <td>₹${totals[index].toFixed(2)}</td>
+            <td>Rs. ${totals[index].toFixed(2)}</td>
         `;
         tbody.appendChild(row);
     });
@@ -550,7 +710,7 @@ function updateMonthChart(months, totals) {
         data: {
             labels: months,
             datasets: [{
-                label: 'Total Expenses (₹)',
+                label: 'Total Expenses (Rs.)',
                 data: totals,
                 backgroundColor: 'rgba(16, 185, 129, 0.7)',
                 borderColor: 'rgba(16, 185, 129, 1)',

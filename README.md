@@ -1,148 +1,162 @@
-#  Expense Management System - ExpenseFlow
+# Expense Management System - ExpenseFlow
 
-![Project Banner](images/banner.png)
+ExpenseFlow is a lightweight expense tracking app with a vanilla HTML/CSS/JavaScript frontend and a FastAPI backend. It supports account signup/login, protected expense management, category dropdowns, and analytics charts backed by MySQL.
 
-An efficient and modern **Expense Management System** with a lightweight **HTML/CSS/JS** frontend and a robust **FastAPI** backend. This project helps users track and analyze expenses through a clean, responsive web interface backed by fast, scalable APIs.
+## Features
 
----
+- User signup and login with hashed passwords.
+- Session-based bearer token auth for protected API routes.
+- Add or update daily expense entries.
+- View existing expenses by selected date.
+- Analyze expenses by category and by month with Chart.js.
+- Light/dark theme toggle on the dashboard.
+- MySQL persistence for users, categories, and expenses.
 
-##  Features
+## Dashboard Preview
 
--  **Manage Expenses**: Add, edit, and delete expense entries with ease.
--  **Visual Analytics**: Visualize spending patterns through interactive charts (by categories and months).
--  **Smart Filtering**: Filter expenses by category, date, or amount for better insights.
--  **High Performance**: Powered by **FastAPI** for lightning-fast API responses.
--  **Persistent Storage**: Uses **MySQL** for reliable and structured data management.
-
----
-
-##  Dashboard Preview
-
-
-|  **Manage Expenses** |
+| Manage Expenses |
 | :---: |
 | ![Add and Update](images/Add_and_Update.png) |
 
-| **Monthly Trends** | **Category Analytics** |
+| Monthly Trends | Category Analytics |
 | :---: | :---: |
-| ![Analytics by Months](images/Analytics_by_months.png)  | ![Analytics by Categories](images/Analytics_by_categories.png) |
+| ![Analytics by Months](images/Analytics_by_months.png) | ![Analytics by Categories](images/Analytics_by_categories.png) |
 
----
+## Tech Stack
 
-##  Tech Stack
+| Component | Technology |
+| :--- | :--- |
+| Frontend | HTML, CSS, JavaScript, Chart.js |
+| Backend | FastAPI, Pydantic |
+| Database | MySQL |
+| Server | Uvicorn |
+| Tests | Pytest |
 
-| Component | Technology | Description |
-| :--- | :--- | :--- |
-| **Frontend** | HTML/CSS/JS + Chart.js | Modern vanilla JavaScript web interface |
-| **Backend** | FastAPI | High-performance Python web framework |
-| **Database** | MySQL | Relational database for persistent storage |
-| **Analysis** | Pandas | Data manipulation and analysis |
-| **Server** | Uvicorn | ASGI server for FastAPI |
-
----
-
-##  Project Structure
+## Project Structure
 
 ```text
 Expense_Management/
-├── backend/                   # FastAPI Backend
-│   ├── db_helper.py           # Database operations
-│   ├── logging_setup.py       # Logger configuration
-│   └── server.py              # API Endpoints
-├── frontend_html/             # HTML/CSS/JS Frontend
-│   ├── index.html             # Main HTML file
-│   ├── style.css              # Stylesheet
-│   └── main.js                # JavaScript logic
-├── database/                  # SQL scripts
-│   └── expense_db_creation.sql # Database schema
-├── tests/                     # Unit and Integration tests
-├── Requirements.txt           # Python dependencies
-└── README.md                  # Project documentation
+|-- backend/
+|   |-- db_helper.py
+|   |-- logging_setup.py
+|   `-- server.py
+|-- database/
+|   |-- expense_db_creation.sql
+|   `-- migrate_schema.sql
+|-- frontend/
+|   |-- index.html
+|   |-- main.js
+|   `-- style.css
+|-- images/
+|-- tests/
+|-- Requirements.txt
+|-- serve_frontend.py
+`-- README.md
 ```
 
----
-
-##  Getting Started
+## Getting Started
 
 ### Prerequisites
 
-- **Python 3.9+**
-- **MySQL Server**
-- `pip` (Python package installer)
+- Python 3.9+
+- MySQL Server
+- pip
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/KaleSujit9011/Expense_Management.git
-cd Expense_Management
-```
-
-### 2. Setup Virtual Environment
+### 1. Install dependencies
 
 ```bash
 python -m venv venv
-# Activate on Windows:
 venv\Scripts\activate
-```
-
-### 3. Install Dependencies
-
-```bash
 pip install -r Requirements.txt
 ```
 
-### 4. Database Configuration
+### 2. Configure the database
 
 1. Open your MySQL client.
-2. Execute the script found in `database/expense_db_creation.sql` to set up the database and tables.
-3. (Optional) Update database credentials in `backend/db_helper.py` if different from default.
+2. Run `database/expense_db_creation.sql` if you are creating the database from scratch.
+3. Run `database/migrate_schema.sql` to add the current category-based expense schema and the `users` table used by login/signup.
+4. If your MySQL credentials are different, update them in `backend/db_helper.py`.
 
----
+The default database connection is:
 
-##  Usage
-
-### Start the Backend Server
-
-```bash
-uvicorn backend.server:app --reload
+```text
+host: localhost
+user: root
+password: password
+database: expense_manager
 ```
 
-The backend will run on `http://localhost:8000`.
+## Running the App
 
-### Start Frontend (HTML/CSS/JS)
+### Start the backend
 
-Recommended: use the provided local server so fetch() calls work correctly.
+```bash
+uvicorn backend.server:app --reload --host 127.0.0.1 --port 8001
+```
 
-1. Start the frontend server (serves `frontend_html/` at port 8080):
+The API runs at:
+
+```text
+http://127.0.0.1:8000
+```
+
+API docs are available at:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### Start the frontend
+
+Use the included frontend server:
 
 ```bash
 python serve_frontend.py
 ```
 
-2. Open the app in your browser:
-
-```
-http://localhost:8080/index.html
-```
-
-Alternative (quick): serve the folder with Python's simple HTTP server:
+Or serve the `frontend` folder directly:
 
 ```bash
-python -m http.server 8080 --directory frontend_html
+python -m http.server 5174 --directory frontend
 ```
 
-Then navigate to `http://localhost:8080/index.html`.
+Then open:
 
----
+```text
+http://localhost:5174/index.html
+```
 
-##  Running Tests
+## Authentication Flow
+
+The frontend starts on the login/signup screen. After login, it stores the returned bearer token in `localStorage` and sends it with protected API requests.
+
+Auth endpoints:
+
+```text
+POST /auth/signup
+POST /auth/login
+GET  /auth/me
+POST /auth/logout
+```
+
+Protected endpoints include:
+
+```text
+GET  /categories
+GET  /expenses/{expense_date}
+POST /expenses/{expense_date}
+POST /analytic/category/
+POST /analytic/month/
+```
+
+## Running Tests
 
 ```bash
 pytest tests/
 ```
 
----
+## Notes
 
-##  Contributing
-
-Contributions are welcome! Feel free to open an issue or submit a pull request.
+- The frontend API URL is configured in `frontend/main.js` as `http://127.0.0.1:8000`.
+- Login sessions are stored in memory by the FastAPI process, so restarting the backend signs users out.
+- Passwords are stored as salted PBKDF2 hashes in the `users` table.

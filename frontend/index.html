@@ -8,10 +8,54 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-    <div class="container">
+    <main id="authView" class="auth-shell">
+        <section class="auth-panel">
+            <div class="auth-copy">
+                <p class="eyebrow">ExpenseFlow</p>
+                <h1>Track spending after you sign in.</h1>
+            </div>
+
+            <form id="authForm" class="auth-form">
+                <div class="auth-toggle" role="tablist" aria-label="Authentication mode">
+                    <button type="button" id="loginModeBtn" class="active" aria-selected="true">Login</button>
+                    <button type="button" id="signupModeBtn" aria-selected="false">Sign up</button>
+                </div>
+
+                <div id="nameField" class="auth-field hidden">
+                    <label for="authName">Name</label>
+                    <input type="text" id="authName" autocomplete="name">
+                </div>
+
+                <div class="auth-field">
+                    <label for="authEmail">Email</label>
+                    <input type="email" id="authEmail" autocomplete="email" required>
+                </div>
+
+                <div class="auth-field">
+                    <label for="authPassword">Password</label>
+                    <input type="password" id="authPassword" autocomplete="current-password" minlength="6" required>
+                </div>
+
+                <button type="submit" id="authSubmitBtn" class="btn-primary">Login</button>
+                <div id="authMessage" class="message"></div>
+            </form>
+        </section>
+    </main>
+
+    <div id="appView" class="container hidden">
         <header>
-            <h1>Expense Tracking System</h1>
-            <button onclick="document.getElementById('debugPanel').style.display = document.getElementById('debugPanel').style.display === 'none' ? 'block' : 'none'" style="position: absolute; top: 20px; right: 20px; padding: 5px 10px; font-size: 0.8rem; background: #666; color: white; border: none; border-radius: 4px; cursor: pointer;"> Debug</button>
+            <div>
+                <h1>Expense Tracking System</h1>
+                <p id="userGreeting" class="user-greeting"></p>
+            </div>
+            <div class="header-actions">
+                <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                    <span id="themeToggleLabel">Light</span>
+                </button>
+                <button id="debugToggle" class="btn-secondary btn-compact" type="button">Debug</button>
+                <button id="logoutBtn" class="btn-secondary btn-compact" type="button">Sign out</button>
+            </div>
         </header>
 
         <nav class="tabs">
@@ -100,7 +144,7 @@
                         <thead>
                             <tr>
                                 <th>Category</th>
-                                <th>Total (₹)</th>
+                                <th>Total (Rs.)</th>
                                 <th>Percentage (%)</th>
                             </tr>
                         </thead>
@@ -144,7 +188,7 @@
                         <thead>
                             <tr>
                                 <th>Month</th>
-                                <th>Total (₹)</th>
+                                <th>Total (Rs.)</th>
                             </tr>
                         </thead>
                         <tbody id="monthTableBody">
@@ -160,7 +204,7 @@
     <div id="debugPanel" style="display: none; position: fixed; bottom: 0; right: 0; width: 400px; height: 200px; background: #1e1e1e; color: #d4d4d4; border: 1px solid #333; border-radius: 4px; overflow-y: auto; padding: 10px; font-family: monospace; font-size: 11px; z-index: 9999;">
         <div style="position: sticky; top: 0; background: #1e1e1e; padding: 5px 0; border-bottom: 1px solid #333; margin-bottom: 10px;">
             <strong>Debug Log</strong>
-            <button onclick="document.getElementById('debugPanel').innerHTML = document.getElementById('debugPanel').innerHTML.split('<strong>')[0]; return false;" style="float: right; padding: 2px 8px; font-size: 10px; cursor: pointer;">Clear</button>
+            <button id="clearDebugBtn" style="float: right; padding: 2px 8px; font-size: 10px; cursor: pointer;">Clear</button>
         </div>
     </div>
 

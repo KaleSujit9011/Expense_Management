@@ -1,5 +1,8 @@
 import logging
+import hashlib
+import hmac
 import mysql.connector
+import secrets
 from contextlib import contextmanager
 from .logging_setup import setup_logging 
 
@@ -21,6 +24,96 @@ def get_db_cursor(commit=False):
         connection.commit()
     cursor.close()
     connection.close()
+
+
+def _hash_password(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        120000
+    ).hex()
+    return f"{salt}${digest}"
+
+
+def _verify_password(password, stored_hash):
+    try:
+        salt, expected_digest = stored_hash.split("$", 1)
+    except ValueError:
+        return False
+
+    candidate_digest = _hash_password(password, salt).split("$", 1)[1]
+    return hmac.compare_digest(candidate_digest, expected_digest)
+
+
+def ensure_users_table():
+    with get_db_cursor(commit=True) as cursor:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                user_id INT NOT NULL AUTO_INCREMENT,
+                name VARCHAR(100) NOT NULL,
+                email VARCHAR(255) NOT NULL UNIQUE,
+                password_hash VARCHAR(255) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (user_id)
+            )
+        """)
+
+
+def create_user(name, email, password):
+    name = name.strip()
+    email = email.strip().lower()
+
+    if not name:
+        raise ValueError("Name is required")
+    if "@" not in email:
+        raise ValueError("Enter a valid email address")
+    if len(password) < 6:
+        raise ValueError("Password must be at least 6 characters")
+
+    ensure_users_table()
+    try:
+        with get_db_cursor(commit=True) as cursor:
+            cursor.execute(
+                """
+                INSERT INTO users (name, email, password_hash)
+                VALUES (%s, %s, %s)
+                """,
+                (name, email, _hash_password(password))
+            )
+            user_id = cursor.lastrowid
+    except mysql.connector.IntegrityError:
+        raise ValueError("An account with this email already exists")
+
+    return {
+        "user_id": user_id,
+        "name": name,
+        "email": email
+    }
+
+
+def verify_user(email, password):
+    ensure_users_table()
+    with get_db_cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT user_id, name, email, password_hash
+            FROM users
+            WHERE email = %s
+            """,
+            (email.strip().lower(),)
+        )
+        user = cursor.fetchone()
+
+    if not user or not _verify_password(password, user["password_hash"]):
+        return None
+
+    return {
+        "user_id": user["user_id"],
+        "name": user["name"],
+        "email": user["email"]
+    }
 
 
 # New: Fetch categories for dropdowns
